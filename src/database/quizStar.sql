@@ -190,3 +190,6 @@ INSERT INTO personagem (
  2, 0, 2, 0, 0);
  
  
+select * from resultado;
+select * from usuario;
+select * from personagem;
