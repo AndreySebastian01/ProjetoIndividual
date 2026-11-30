@@ -102,7 +102,7 @@ async function finalizar(req, res) {
     }
 
     try {
-        var personagens = await personagemModel.listar();
+        var personagens = await personagemModel.listarComPersonalidade();
         if (!Array.isArray(personagens) || personagens.length === 0) {
             throw { status: 409, message: "Nenhum personagem cadastrado." };
         }
