@@ -16,21 +16,31 @@ function cadastrarUsuario(email) {
 
 function inserirResultado(idUsuario, idPersonagem, compatibilidade, dimensoes) {
     return database.executar(
-        `INSERT INTO resultado
-            (id_usuario, id_personagem, compatibilidade, abertura, conscienciosidade,
-             extroversao, amabilidade, neuroticismo)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        `INSERT INTO personalidade
+            (abertura, conscienciosidade, extroversao, amabilidade, neuroticismo)
+         VALUES (?, ?, ?, ?, ?);`,
         [
-            idUsuario,
-            idPersonagem,
-            compatibilidade,
             dimensoes.abertura,
             dimensoes.conscienciosidade,
             dimensoes.extroversao,
             dimensoes.amabilidade,
             dimensoes.neuroticismo
         ]
-    );
+    ).then(resultadoPersonalidade => {
+        const idPersonalidade = resultadoPersonalidade.insertId;
+
+        return database.executar(
+            `INSERT INTO resultado
+                (fk_usuario, fk_personagem, fk_personalidade, compatibilidade)
+             VALUES (?, ?, ?, ?);`,
+            [
+                idUsuario,
+                idPersonagem,
+                idPersonalidade,
+                compatibilidade
+            ]
+        );
+    });
 }
 
 module.exports = {
