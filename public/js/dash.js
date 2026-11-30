@@ -13,6 +13,12 @@ const profileLegend = document.querySelector("#profile-legend");
 const topState = document.querySelector("#top-state");
 const topChartContent = document.querySelector("#top-chart-content");
 const topRetryButton = document.querySelector("#top-retry");
+const quizCountValue = document.querySelector("#quiz-count-value");
+const quizCountDetail = document.querySelector("#quiz-count-detail");
+const compatibilityValue = document.querySelector("#compatibility-value");
+const compatibilityDetail = document.querySelector("#compatibility-detail");
+const forceValue = document.querySelector("#force-value");
+const forceDetail = document.querySelector("#force-detail");
 const menuButton = document.querySelector(".menuHamburguer");
 const siteNavigation = document.querySelector(".navHeader");
 
@@ -164,6 +170,120 @@ async function lerRespostaApi(resposta) {
     return dados;
 }
 
+function validarIndicadores(dados) {
+    if (!dados || typeof dados !== "object") {
+        throw new Error("A API retornou indicadores inválidos.");
+    }
+
+    let quizzes = null;
+    if (dados.quizzes !== null) {
+        const quantidade = Number(dados.quizzes && dados.quizzes.quantidade);
+        const media = dados.quizzes && dados.quizzes.media;
+        if (!Number.isInteger(quantidade) || quantidade < 0
+            || (media !== null && (!Number.isFinite(Number(media)) || Number(media) < 0))) {
+            throw new Error("A API retornou uma comparação de quizzes inválida.");
+        }
+        quizzes = { quantidade, media: media === null ? null : Number(media) };
+    }
+
+    let maiorCompatibilidade = null;
+    if (dados.maiorCompatibilidade !== null) {
+        const compatibilidade = Number(dados.maiorCompatibilidade
+            && dados.maiorCompatibilidade.compatibilidade);
+        if (!dados.maiorCompatibilidade
+            || typeof dados.maiorCompatibilidade.nome !== "string"
+            || !dados.maiorCompatibilidade.nome.trim()
+            || !Number.isInteger(compatibilidade)
+            || compatibilidade < 0 || compatibilidade > 100) {
+            throw new Error("A API retornou uma compatibilidade inválida.");
+        }
+        maiorCompatibilidade = { ...dados.maiorCompatibilidade, compatibilidade };
+    }
+
+    let ladoMaisComum = null;
+    if (dados.ladoMaisComum !== null) {
+        const quantidade = Number(dados.ladoMaisComum && dados.ladoMaisComum.quantidade);
+        const lados = dados.ladoMaisComum && dados.ladoMaisComum.lados;
+        if (!Array.isArray(lados) || lados.length === 0
+            || !lados.every((lado) => typeof lado === "string" && lado.trim())
+            || !Number.isInteger(quantidade) || quantidade < 1) {
+            throw new Error("A API retornou uma frequência de lados inválida.");
+        }
+        ladoMaisComum = { lados, quantidade };
+    }
+
+    return { quizzes, maiorCompatibilidade, ladoMaisComum };
+}
+
+function renderizarIndicadores(dados, email) {
+    const formatarMedia = (valor) => new Intl.NumberFormat("pt-BR", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+    }).format(valor);
+
+    if (dados.quizzes) {
+        const { quantidade, media } = dados.quizzes;
+        quizCountValue.textContent = String(quantidade);
+        if (media === null) {
+            quizCountDetail.textContent = "Ainda não há resultados para comparar sua média.";
+        } else {
+            const diferenca = quantidade - media;
+            const mediaFormatada = formatarMedia(media);
+            if (Math.abs(diferenca) < 0.05) {
+                quizCountDetail.textContent = `Na média: ${mediaFormatada} quizzes por usuário com resultado.`;
+            } else {
+                const posicao = diferenca > 0 ? "acima" : "abaixo";
+                quizCountDetail.textContent = `${formatarMedia(Math.abs(diferenca))} ${posicao} da média de ${mediaFormatada} quizzes por usuário com resultado.`;
+            }
+        }
+    } else {
+        quizCountValue.textContent = "—";
+        quizCountDetail.textContent = "Inicie um quiz para consultar sua comparação com outros usuários.";
+    }
+
+    if (dados.maiorCompatibilidade) {
+        compatibilityValue.textContent = `${dados.maiorCompatibilidade.compatibilidade}%`;
+        compatibilityDetail.textContent = dados.maiorCompatibilidade.nome;
+    } else {
+        compatibilityValue.textContent = "—";
+        compatibilityDetail.textContent = email
+            ? "Ainda não há resultados salvos para este e-mail."
+            : "Inicie um quiz para descobrir sua maior compatibilidade.";
+    }
+
+    if (dados.ladoMaisComum) {
+        forceValue.textContent = dados.ladoMaisComum.lados
+            .map((lado) => lado.charAt(0).toLocaleUpperCase("pt-BR") + lado.slice(1))
+            .join(" / ");
+        const quantidade = dados.ladoMaisComum.quantidade;
+        forceDetail.textContent = `${quantidade} ${quantidade === 1 ? "resultado" : "resultados"} no total`;
+    } else {
+        forceValue.textContent = "—";
+        forceDetail.textContent = "Ainda não há resultados registrados.";
+    }
+}
+
+async function carregarIndicadores() {
+    const email = sessionStorage.getItem("quizEmail");
+    try {
+        const resposta = await fetch("/api/dashboard/indicadores", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email })
+        });
+        const dados = validarIndicadores(await lerRespostaApi(resposta));
+        renderizarIndicadores(dados, email);
+    } catch (erro) {
+        console.error("Não foi possível carregar os indicadores do dashboard.", erro);
+        quizCountValue.textContent = "—";
+        quizCountDetail.textContent = `Não foi possível carregar os dados. ${erro.message}`;
+        compatibilityValue.textContent = "—";
+        compatibilityDetail.textContent = "Indicador indisponível.";
+        forceValue.textContent = "—";
+        forceDetail.textContent = "Indicador indisponível.";
+    }
+}
+
 function validarTopPersonagens(lista) {
     if (!Array.isArray(lista) || lista.length > 5) {
         throw new Error("A API retornou uma classificação inválida.");
@@ -268,4 +388,5 @@ async function carregarTopPersonagens() {
 topRetryButton.addEventListener("click", carregarTopPersonagens);
 
 carregarPerfil();
+carregarIndicadores();
 carregarTopPersonagens();

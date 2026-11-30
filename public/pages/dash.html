@@ -35,10 +35,26 @@
     </header>
 
     <main class="dashboard-main">
-        <section class="dashboard-intro" aria-labelledby="dashboard-title">
-            <p class="dashboard-eyebrow">ARQUIVO SKYWALKER <span>／</span> VISÃO GERAL</p>
-            <h1 id="dashboard-title">Seu perfil em perspectiva.</h1>
-            <p>Explore seu perfil de personalidade e veja quais personagens mais aparecem entre os resultados do quiz.</p>
+        <section class="dashboard-kpis" aria-labelledby="dashboard-title">
+            <h1 class="dashboard-sr-only" id="dashboard-title">Indicadores do dashboard</h1>
+            <article class="dashboard-kpi" aria-labelledby="quiz-count-title">
+                <p class="dashboard-kpi-index">01 <span>· COMUNIDADE</span></p>
+                <h2 id="quiz-count-title">Seus quizzes</h2>
+                <p class="dashboard-kpi-value" id="quiz-count-value" aria-live="polite">—</p>
+                <p class="dashboard-kpi-detail" id="quiz-count-detail">Carregando indicadores...</p>
+            </article>
+            <article class="dashboard-kpi" aria-labelledby="compatibility-title">
+                <p class="dashboard-kpi-index">02 <span>· DESTAQUE</span></p>
+                <h2 id="compatibility-title">Maior compatibilidade</h2>
+                <p class="dashboard-kpi-value" id="compatibility-value" aria-live="polite">—</p>
+                <p class="dashboard-kpi-detail" id="compatibility-detail">Carregando indicadores...</p>
+            </article>
+            <article class="dashboard-kpi" aria-labelledby="force-title">
+                <p class="dashboard-kpi-index">03 <span>· GALÁXIA</span></p>
+                <h2 id="force-title">Lado mais comum</h2>
+                <p class="dashboard-kpi-value" id="force-value" aria-live="polite">—</p>
+                <p class="dashboard-kpi-detail" id="force-detail">Carregando indicadores...</p>
+            </article>
         </section>
 
         <section class="dashboard-grid" aria-label="Gráficos do dashboard">
